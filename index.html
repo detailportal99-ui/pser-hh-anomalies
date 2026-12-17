@@ -12,7 +12,7 @@ button{background:#1e5aa8;color:#fff;border:0;border-radius:8px;padding:10px 14p
 .p{border-left:6px solid #c0392b}.a{border-left:6px solid #e69500}.d{border-left:6px solid #1e8e3e}.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g3{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.g3 h2{margin:0}
 .h{font-weight:700;color:#17478a;margin-bottom:4px}.lb{font-size:12px;color:#667;text-transform:uppercase;letter-spacing:.04em}img{max-width:100%;border-radius:8px}.badge{padding:2px 10px;border-radius:99px;font-size:12px;color:#fff}
 .bar{height:8px;background:#dde5f0;border-radius:9px;margin-top:6px}.bar i{display:block;height:8px;background:#1e8e3e;border-radius:9px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;text-align:left}.yn label{display:inline-flex;align-items:center;gap:6px;margin:6px 18px 6px 0;font-size:16px}.yn input{width:24px;height:24px;margin:0}.ds{font-size:14px;color:#34455a;margin:0 0 10px;line-height:1.35}
-.mem{border:1px solid #dbe4f0;border-radius:10px;padding:8px 10px;margin:8px 0;background:#f8fbff}.ot{display:none}.sol{display:none}</style></head><body>
+.pill{display:inline-block;color:#fff;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;margin:2px 4px 2px 0}.mem{border:1px solid #dbe4f0;border-radius:10px;padding:8px 10px;margin:8px 0;background:#f8fbff}.ot{display:none}.sol{display:none}</style></head><body>
 <div id="top"><header><b>📋 HH Anomalies Survey <small style=font-weight:400;opacity:.8>v11</small></b><span><span id=net class="net on"><i></i>Online</span> <small id=st></small></span></header><div id=nb></div></div><main id=m></main>
 <script src="config.js"></script>
 <script>
@@ -54,10 +54,10 @@ async function sync(q){if(!S||!S.in||SY)return;if(!navigator.onLine){setNet(fals
   for(const r of d)for(const [t,n] of [['h','house'],['d','door']]){const p=await g(pk(r,t));if(p)ph.push({id:r.id+'_'+n,data:p})}
   if(d.length||pcs.length){const x=await post({act:'push',rows:d.map(({dirty,sel,...r})=>r),photos:ph,complete:pcs});d.forEach((r,i)=>{if(r.dirty===stamp[i])r.dirty=0});S.pc=S.pc.filter(b=>!pcs.includes(b));
    if(x.blocked&&x.blocked.length)alert('Block '+x.blocked.join(', ')+' could not be completed because some households still have no status. Please open them, save them as Draft (with remarks) or Submitted, then press Complete block again.')}}
-  merge(await post({act:'pull'}));await st('S',S);LS=Date.now();setNet(true);$('#st').textContent='✔ Synced';q?quiet():render()}
+  merge(await post({act:'pull'}));if(S.role=='admin'){try{S.stats=(await post({act:'stats'})).stats}catch(x){}}await st('S',S);LS=Date.now();setNet(true);$('#st').textContent='✔ Synced';q?quiet():render()}
  catch(e){if(typeof e=='string')$('#st').textContent='⚠ '+e;else{$('#st').textContent='';setNet(false)}}
  SY=0;netUI()}
-function quiet(){if(S.role=='admin'){if((V.main||'survey')=='survey'&&!V.us&&!V.all&&!V.hb&&!V.hd&&$('#L')){cnt();admin2()}return}
+function quiet(){if(S.role=='admin'){if((V.main||'survey')=='survey'&&!V.us&&!V.all&&!V.hb&&!V.hd&&$('#L')){cnt();dash();admin2()}return}
  if((V.main||'survey')!='survey'||V.h)return;V.b?hhl():member()}
 function logout(){S.in=0;st('S',S);login()}
 function render(){netUI();const m=V.main;if(m=='mkb')return view_mkb();if(m=='visit')return view_visit();if(m=='reports'&&S.role=='admin')return view_reports();S.role=='admin'?(V.us?usr():V.all?allv():V.hd?hhd():V.hb?hhv():admin()):member()}
@@ -71,10 +71,10 @@ EDU=['Pre-primary/Playgroup','Prep','Class 1','Class 2','Class 3','Class 4','Cla
 EMP=['Employed','Self-employed','Unemployed','Student','Homemaker'],
 IND=['Government department','Education','Health','Agriculture','Livestock','Construction','Manufacturing/factory','Retail/wholesale trade','Transportation','Information technology','Banking/finance','Telecom','Hotels/restaurants','Real estate','Electricity/gas/water','Social services/NGOs','Media/journalism'],
 OWN=['Owned by our family','Co-owned/shared with another family in this household','Not owned by our family'],
-dd=(o,ph,other)=>({t:'dd',o,ph,other:other||0}),nu=ph=>({t:'num',ph}),
-CFG={FR3:dd(REL,'Select relationship',3),FR4:dd(['Male','Female','Transgender'],'Select gender'),FR6:{t:'date',ph:'Select date of birth'},FR7:nu('Enter age in years'),
+dd=(o,ph,other)=>({t:'dd',o,ph,other:other||0}),nu=ph=>({t:'num',ph}),YN=dd(['Yes','No'],'Select Yes / No'),sy=()=>({...YN,soft:1}),
+CFG={ED4A:YN,ED4B:YN,ED4C:YN,ED5:sy(),FR11A:sy(),FR11B:sy(),FR12:sy(),FR13:sy(),FR3:dd(REL,'Select relationship',3),FR4:dd(['Male','Female','Transgender'],'Select gender'),FR6:{t:'date',ph:'Select date of birth'},FR7:nu('Enter age in years'),
 FR9:dd(['Currently married','Widowed','Divorced','Nikah solemnised but rukhsati has not taken place','Married but separated'],'Select marital status'),FR10:{t:'txt',ph:"Enter father's name"},
-ED6:dd(EDU,'Select highest completed education',18),ED8:dd(EDU,'Select class or grade',18),ED8A:dd(EDU,'Select current class, grade or degree',18),
+ED6:dd(EDU,'Select highest completed education',18),ED8:{...dd(EDU,'Select class or grade',18),soft:1},ED8A:dd(EDU,'Select current class, grade or degree',18),
 ED8B:dd(['Government','Private','Deeni Madaris','NGO/Foundation/Trust','Non-Formal Basic Education School','Private tuition/home-based (not an institution)'],'Select institution type'),
 ED9:dd(['Parents cannot afford education','School is too far','No school facility in the area','Not interested in studies'],'Select reason'),
 EM4:dd(EMP,'Select employment status'),EM5:dd(EMP,'Select occupation / job category'),EM6:dd(IND,'Select department or industry'),
@@ -82,18 +82,20 @@ DH6:dd(['Yes, live birth','Yes, stillbirth','No'],'Select an option'),DH7:dd(['H
 FA1:dd(['Bonded bricks/blocks','Bricks/mud','Wood/bamboo','Plywood/cardboard','Stone'],'Select wall material'),
 FA2:dd(['Earth/sand','Dung','Ceramic tiles/marble/chips','Parquet/polished wood','Cement','Brick floor','Other (specify)'],'Select floor material',7),
 FA3:dd(['RCC/RBC','Wood/bamboo','Iron sheets/cement blocks','Metal/tin/girders/T-iron'],'Select roof material'),
-FA3_H:nu('Enter number of rooms (e.g. 1, 2, 3)'),FA5:nu('Enter number of rooms (e.g. 1, 2, 3)'),FA5_1:nu('Enter shared rooms (e.g. 0, 1, 3)'),
+FA3_H:nu('Enter number of rooms (e.g. 1, 2, 3)'),FA5:nu('Enter number of rooms (e.g. 1, 2, 3)'),FA5_1:nu('Enter number of common rooms (e.g. 0, 1, 3)'),
 FA7:dd(['Solar energy','Gas','Kerosene oil/diesel/petrol','Firewood','Candle','Other (specify)'],'Select main source of lighting',6),
 FA_11A:dd(OWN,'Select ownership status'),FA_11C:dd(OWN,'Select ownership status'),FA_11F:dd(OWN,'Select ownership status'),FA_11G:dd(OWN,'Select ownership status')};
-const isMem=k=>/^(FR|ED|EM)/.test(k),isMk=x=>/^\d{6,}$/.test(String(x).trim()),isB=v=>typeof v=='boolean',
+const isMem=k=>/^(FR|ED|EM)/.test(k),isMk=x=>/^\d{6,}$/.test(String(x).trim()),isB=v=>typeof v=='boolean',bool=(k,v)=>isB(v)&&(!CFG[k]||CFG[k].soft),
 cast=t=>/^(0|[1-9]\d{0,8})(\.\d+)?$/.test(t)?Number(t):t,
-nOf=v=>(parts(v)||[0]).length,bp=v=>(parts(v)||[v]).map(x=>x==null||isMk(x)?'':String(x).trim()),
+nOf=v=>(parts(v)||[0]).length,bp=v=>(parts(v)||[v]).map(x=>x==null||typeof x=='boolean'||isMk(x)?'':String(x).trim()),
 mem=(k,r)=>{const v=r.v[k],n=nOf(v),nm=isMem(k)&&r.mn&&r.mn[k]&&r.mn[k]!='-'?String(r.mn[k]).split('|'):[],B=bp(v),A=String(r.a&&r.a[k]!=null?r.a[k]:'').split('|');
  return Array.from({length:n},(_,i)=>({n:(nm[i]||'').trim(),b:B[i]||'',a:(A[i]||'').trim()}))},
 solv=(r,k)=>String(r.mn&&r.mn[k]||'').split('|').map(x=>x=='-'?'':x.trim()),
 lab=(k,x)=>{if(x===true)return'Yes';if(x===false)return'No';if(x==null||x===''||isMk(x))return'';const s=String(x),c=CFG[k];
  if(c&&c.t=='dd'){const m=s.match(/^(\d+)(?: - (.*))?$/);if(m&&c.o[m[1]-1])return m[1]+'. '+c.o[m[1]-1]+(m[2]?' ('+m[2]+')':'')}return s},
 yn=v=>v===true?'Yes':v===false?'No':(v==null||v===''?'—':esc(v));
+const cnts=rows=>{const c={s:0,d:0,p:0};rows.forEach(x=>x.s=='Submitted'?c.s++:x.s=='Draft'?c.d++:c.p++);return c},
+chips=c=>`<span class=pill style=background:#1e8e3e>✔ Submitted ${c.s}</span><span class=pill style=background:#e69500>✎ Draft ${c.d}</span><span class=pill style=background:#c0392b>● Pending ${c.p}</span>`;
 // one input: dropdown / date picker / number / text, chosen from the code sheet
 function ctl(k,at,i,val,d){const c=CFG[k]||{t:'gen',ph:'Enter value'},A=`${at}="${esc(k)}" data-i=${i}`;
  if(c.t=='dd'){const m=String(val==null?'':val).match(/^(\d+)(?: - (.*))?$/),sv=m?+m[1]:0,ot=m&&m[2]?m[2]:'';
@@ -108,14 +110,14 @@ function ck(e){if(e.checked)e.closest('.yn').querySelectorAll('input').forEach(x
  const c=e.closest('.c');c.querySelectorAll('[data-sol]').forEach(s=>{const y=c.querySelector(`input[type=checkbox][${s.dataset.sol=='b'?'data-bk':'data-k'}][data-v="1"]`);s.style.display=y&&y.checked?'block':'none'})}
 const ynb=(k,at,val,d)=>`<div class=yn><label><input type=checkbox ${at}="${esc(k)}" data-v=1 ${val===true?'checked':''} ${d} onchange="ck(this)"> Yes</label><label><input type=checkbox ${at}="${esc(k)}" data-v=0 ${val===false?'checked':''} ${d} onchange="ck(this)"> No</label></div>`;
 function card(k,r,lk){const v=r.v[k],d=lk?'disabled':'',desc=dsc(k)?`<div class=ds>${esc(dsc(k))}</div>`:'';
- if(isB(v)){const so=k=='FA8_H E',sv=solv(r,k),a=r.a?r.a[k]:null,sol=(s,x,on)=>so?`<input class=sol data-sol=${s} type=number min=0 inputmode=numeric placeholder="How many solar panels?" value="${esc(x)}" ${d} style="display:${on?'block':'none'}">`:'';
+ if(bool(k,v)){const so=k=='FA8_H E',sv=solv(r,k),a=r.a?r.a[k]:null,sol=(s,x,on)=>so?`<input class=sol data-sol=${s} type=number min=0 inputmode=numeric placeholder="How many solar panels?" value="${esc(x)}" ${d} style="display:${on?'block':'none'}">`:'';
   return `<div class=c><div class=h>${esc(k)}</div>${desc}<div class=g><div><div class=lb>Before</div>${ynb(k,'data-bk',v,d)}${sol('b',sv[0],v===true)}</div><div><div class=lb>After</div>${ynb(k,'data-k',a==null?null:a,d)}${sol('a',sv[1],a===true)}</div></div></div>`}
- const n=nOf(v),m=isMem(k),nm=(r.mn&&r.mn[k]&&r.mn[k]!='-'?String(r.mn[k]):'').split('|'),B=bp(v),A=String(r.a&&r.a[k]!=null?r.a[k]:'').split('|');
+ const n=nOf(v),m=isMem(k)&&n>1,nm=(r.mn&&r.mn[k]&&r.mn[k]!='-'?String(r.mn[k]):'').split('|'),B=bp(v),A=String(r.a&&r.a[k]!=null?r.a[k]:'').split('|');
  return `<div class=c><div class=h>${esc(k)}</div>${desc}`+Array.from({length:n},(_,i)=>`<div class=mem>${m?`<div class=lb>Member ${i+1}${n>1?' of '+n:''}</div><input data-nm="${esc(k)}" data-i=${i} value="${esc(nm[i]||'')}" placeholder="Enter name of member" ${d}>`:(n>1?`<div class=lb>Entry ${i+1} of ${n}</div>`:'')}<div class=g><div><div class=lb>Before</div>${ctl(k,'data-bk',i,B[i],d)}</div><div><div class=lb>After</div>${ctl(k,'data-k',i,(A[i]||'').trim(),d)}</div></div></div>`).join('')+'</div>'}
 // ---------- MEMBER ----------
 function member(){if(V.h)return form();if(V.b)return hhList();const A=S.blocks.filter(b=>b.s!='complete'),C=S.blocks.filter(b=>b.s=='complete');
- M.innerHTML=hdr()+'<h3>Assigned blocks</h3>'+(A.map(b=>{const r=Object.values(S.rows).filter(x=>x.b==b.b),n=r.filter(x=>x.s=='Submitted').length;
-  return `<div class="c a" onclick="V.b='${b.b}';render()"><b>Block ${b.b}</b> <span class=badge style=background:#e69500>Assigned</span><br>Start: ${esc(b.st)||'-'}<br>${n} of ${r.length} households submitted<div class=bar><i style=width:${r.length?n*100/r.length:0}%></i></div><button onclick="event.stopPropagation();doneB('${b.b}')">✔ Complete block</button><button class=s onclick="event.stopPropagation();mdl('${b.b}',this)">⬇ Download block report</button></div>`}).join('')||'<div class=c>No block has been assigned to you yet.</div>')+
+ const all=cnts(Object.values(S.rows).filter(x=>A.some(b=>b.b==x.b)));M.innerHTML=hdr()+(A.length?`<div class=c><div class=h>My total (${A.length} block${A.length>1?'s':''}, ${all.s+all.d+all.p} households)</div>${chips(all)}</div>`:'')+'<h3>Assigned blocks</h3>'+(A.map(b=>{const r=Object.values(S.rows).filter(x=>x.b==b.b),c=cnts(r),n=c.s;
+  return `<div class="c a" onclick="V.b='${b.b}';render()"><b>Block ${b.b}</b> <span class=badge style=background:#e69500>Assigned</span><br>Start: ${esc(b.st)||'-'}<br>${chips(c)}<div class=bar><i style=width:${r.length?n*100/r.length:0}%></i></div><button onclick="event.stopPropagation();doneB('${b.b}')">✔ Complete block</button><button class=s onclick="event.stopPropagation();mdl('${b.b}',this)">⬇ Download block report</button></div>`}).join('')||'<div class=c>No block has been assigned to you yet.</div>')+
  (C.length?'<h3>Completed blocks</h3>'+C.map(b=>`<div class="c d"><b>Block ${b.b}</b> <span class=badge style=background:#1e8e3e>Complete</span><br>Start: ${esc(b.st)||'-'}<br>End: ${esc(b.en)||'-'}<br><small>Locked. Contact the administrator to reopen.</small><br><button class=s onclick="mdl('${b.b}',this)">⬇ Download block report</button></div>`).join(''):'')}
 async function doneB(b){const r=Object.values(S.rows).filter(x=>x.b==b);
  if(!r.length)return alert('The households of this block are not loaded on this device yet. Connect to the internet, press Sync and try again.');
@@ -130,18 +132,18 @@ async function form(){const r=S.rows[V.h],lk=r.s=='Submitted',d=lk?'disabled':''
  if(r.imp)return M.innerHTML=back+`<div class="c d"><div class=h>✔ Already submitted</div>Submitted by: <b>${esc(r.sb)||'-'}</b><br><small>This household came from the uploaded list as already submitted. It is locked: no data entry, GPS or photos are needed.</small></div>`;
  const p1=await g(pk(r,'h')),p2=await g(pk(r,'d')),sel=r.sel!=null?r.sel:(r.s||'');
  const slot=(t,l,img,la,lo)=>`<div class=c><div class=h>${l}</div>${img?`<img src="${img}">`:'<p style=color:#778>No photo captured yet.</p>'}Latitude: ${la||'-'} &nbsp; Longitude: ${lo||'-'}<br>${lk?'':`<button onclick="snap('${t}')">📷 ${img?'Retake photo':'Take photo'}</button>`}</div>`;
- M.innerHTML=back+`<div class=c><div class=lb>Head of family name</div><input id=hof value="${esc(r.hof)}" ${d}></div>`+Object.keys(r.v).map(k=>card(k,r,lk)).join('')+
+ M.innerHTML=back+`<div class=c><div class=lb>Head of family name</div><input id=hof value="${esc(r.hof)}" ${d}><div class=lb>Contact number</div><input id=hct type=tel inputmode=tel placeholder="Contact number (e.g. 03001234567)" value="${esc(r.mn&&r.mn.Contact)}" ${d}></div>`+Object.keys(r.v).map(k=>card(k,r,lk)).join('')+
  slot('h','Photo 1 · Respondent / in front of the house',p1,r.lat,r.lng)+slot('d','Photo 2 · Door marking',p2,r.lat2,r.lng2)+
  `<div class=c><div class=lb>Status</div><select id=sts ${d} onchange="remL()"><option value="">-- Select status --</option><option ${sel=='Draft'?'selected':''}>Draft</option><option ${sel=='Submitted'?'selected':''}>Submitted</option></select><div class=lb id=rl></div><textarea id=rem rows=3 placeholder="Remarks" ${d}>${esc(r.rem)}</textarea>${lk?'':'<button onclick=saveF()>Save</button>'}</div>`;remL()}
 function remL(){const s=$('#sts').value;$('#rl').textContent=s=='Draft'?'Remarks (required for Draft)':'Remarks (optional)'}
 // reads the screen into the row; returns the number of missing mandatory entries (needed for Submitted)
-function collect(r){r.hof=$('#hof').value.trim();r.rem=$('#rem').value.trim();r.sel=$('#sts').value;r.a=r.a||{};r.mn=r.mn||{};let miss=0;const Q=(at,k)=>[...document.querySelectorAll(`[${at}="${k}"]`)];
+function collect(r){r.hof=$('#hof').value.trim();r.rem=$('#rem').value.trim();r.sel=$('#sts').value;r.a=r.a||{};r.mn=r.mn||{};const ct=(($('#hct')||{}).value||'').replace(/[\s-]/g,'');if(ct)r.mn.Contact=ct;else delete r.mn.Contact;let miss=0;const Q=(at,k)=>[...document.querySelectorAll(`[${at}="${k}"]`)];
  for(const k of Object.keys(r.v)){
-  if(isB(r.v[k])){Q('data-bk',k).forEach(i=>{if(i.checked)r.v[k]=i.dataset.v=='1'});r.a[k]=null;Q('data-k',k).forEach(i=>{if(i.checked)r.a[k]=i.dataset.v=='1'});
+  if(bool(k,r.v[k])){Q('data-bk',k).forEach(i=>{if(i.checked)r.v[k]=i.dataset.v=='1'});r.a[k]=null;Q('data-k',k).forEach(i=>{if(i.checked)r.a[k]=i.dataset.v=='1'});
    let sb='',sa='';if(k=='FA8_H E'){const x=document.querySelector('[data-sol=b]'),y=document.querySelector('[data-sol=a]');sb=r.v[k]===true&&x?x.value.trim():'';sa=r.a[k]===true&&y?y.value.trim():'';if(r.a[k]===true&&!sa)miss++}
    if(sb||sa)r.mn[k]=sb+'|'+sa;else if(r.v[k]===false)r.mn[k]='-';else delete r.mn[k];
    if(r.a[k]==null)miss++;continue}
-  const n=nOf(r.v[k]),m=isMem(k),c=CFG[k]||{},B=Array(n).fill(''),A=Array(n).fill(''),N=Array(n).fill('');
+  const n=nOf(r.v[k]),m=isMem(k)&&n>1,c=CFG[k]||{},B=Array(n).fill(''),A=Array(n).fill(''),N=Array(n).fill('');
   Q('data-bk',k).forEach(e=>B[+e.dataset.i]=rd(e));Q('data-k',k).forEach(e=>A[+e.dataset.i]=rd(e));Q('data-nm',k).forEach(e=>N[+e.dataset.i]=e.value.trim().replace(/[|;:]/g,' '));
   if(B.some(x=>x))r.v[k]=n>1?B.join('|'):cast(B[0]);
   r.a[k]=A.some(x=>x)?(n>1?A.join('|'):cast(A[0])):null;
@@ -151,6 +153,7 @@ function collect(r){r.hof=$('#hof').value.trim();r.rem=$('#rem').value.trim();r.
  return miss}
 async function saveF(){const r=S.rows[V.h],miss=collect(r),sv=r.sel;
  if(!sv)return alert('Please select a status (Draft or Submitted).');
+ if(r.mn.Contact&&!/^\d{10,13}$/.test(r.mn.Contact))return alert('Please enter a valid contact number (digits only, 10 to 13 digits).');
  if(sv=='Draft'&&!r.rem)return alert('Remarks are required when the status is Draft.');
  if(sv=='Submitted'){if(miss||!r.hof||!await g(pk(r,'h'))||!await g(pk(r,'d')))return alert('To submit, please complete every member name, Before and After entry, the head of family name and both photos.');
   if(!confirm('A submitted household is locked and cannot be edited. Continue?'))return}
@@ -173,10 +176,14 @@ function snap(t){const r=S.rows[V.h];collect(r);st('S',S);const L=t=='h'?'RESPON
 // ---------- ADMIN ----------
 const cntH=()=>{const c={pending:0,assigned:0,complete:0};S.blocks.forEach(b=>c[b.s]++);return `<div><h2 style=color:#c0392b>${c.pending}</h2>Pending</div><div><h2 style=color:#e69500>${c.assigned}</h2>Assigned</div><div><h2 style=color:#1e8e3e>${c.complete}</h2>Complete</div>`},cnt=()=>{const e=$('#cnt');if(e)e.innerHTML=cntH()};
 function admin(){
- M.innerHTML=hdr()+`<div class="c g3" id=cnt>${cntH()}</div>
+ M.innerHTML=hdr()+`<div class="c g3" id=cnt>${cntH()}</div><div class=c id=dash></div>
  <div class=c><div class=h>Upload block data (.xlsx or .csv)</div><input type=file id=f accept=".xlsx,.xls,.csv"><button id=ub onclick=up()>Upload</button><div id=um style="margin-top:6px;font-weight:600"></div></div>
  <div class=c><div class=h>Tools</div><button onclick="xl('')">⬇ All data (Excel)</button><button onclick="zp('')">⬇ All photos (ZIP)</button><button class=s onclick="V.all=1;render()">📊 Full blocks table</button><button class=s onclick="V.us=1;render()">👥 Manage users</button></div>
- <input id=q placeholder="🔍 Search block..." oninput=admin2()><div id=L></div>`;admin2()}
+ <input id=q placeholder="🔍 Search block..." oninput=admin2()><div id=L></div>`;dash();admin2()}
+function dash(){const e=$('#dash');if(!e)return;const T=V.dt||'all',F={today:['s1','d1'],yesterday:['s2','d2'],all:['s','d']},[fs,fd]=F[T],D=(S.stats||[]).slice().sort((x,y)=>x.b.localeCompare(y.b,undefined,{numeric:true})),bs=b=>S.blocks.find(x=>x.b==b)||{},
+ rows=T=='all'?D:D.filter(x=>x[fs]+x[fd]>0),tot=rows.reduce((a,x)=>({s:a.s+x[fs],d:a.d+x[fd],p:a.p+x.p}),{s:0,d:0,p:0}),tab=(k,l)=>`<button class="${T==k?'':'s'}" onclick="V.dt='${k}';dash()">${l}</button>`;
+ e.innerHTML=`<div class=h>Progress: submitted, draft and pending forms</div>${tab('today','Today')}${tab('yesterday','Yesterday')}${tab('all','Overall')}<div class=g3 style="margin:8px 0"><div style=color:#1e8e3e><h2>${tot.s}</h2>Submitted</div><div style=color:#e69500><h2>${tot.d}</h2>Draft</div><div style=color:#c0392b><h2>${tot.p}</h2>Pending</div></div>`+
+ (S.stats?`<div style=overflow:auto><table><tr style="background:#1e5aa8;color:#fff"><th>Block</th><th>Assigned to</th><th>Submitted</th><th>Draft</th><th>Pending</th><th>Total</th></tr>`+(rows.map(x=>{const b=bs(x.b);return `<tr style="border-bottom:1px solid #ddd;border-left:6px solid ${SC[b.s]||'#999'}"><td><b>${esc(x.b)}</b></td><td>${b.to?esc(nm(b.to)):'—'}</td><td style="background:#d4edda;color:#155724;font-weight:700">${x[fs]}</td><td style="background:#ffe5b4;color:#8a5a00;font-weight:700">${x[fd]}</td><td style="background:#f8d7da;color:#842029;font-weight:700">${x.p}</td><td>${x.t}</td></tr>`}).join('')||'<tr><td colspan=6 style=text-align:center>No activity for this period.</td></tr>')+'</table></div>':'<small>Loading... press Sync.</small>')+(T!='all'?'<small>Draft = forms last saved as Draft on that day. Pending = forms that currently have no status. The block border shows the block state (red pending, orange assigned, green complete).</small>':'')}
 function usr(){M.innerHTML=`<button class=s onclick="V.us=0;render()">← Back</button><div class=c><div class=h>Add user</div><input id=nu placeholder="CNIC / Username"><input id=np placeholder=Password><input id=nn placeholder="Full name"><select id=nr><option>member</option><option>admin</option></select><button onclick=au()>Add user</button></div>`+S.users.map(u=>`<div class=c>${esc(u[1])} — ${esc(u[0])} <span class=badge style=background:#1e5aa8>${u[2]}</span></div>`).join('')}
 async function au(){try{await post({act:'adduser',nu:$('#nu').value.trim(),np:$('#np').value,nn:$('#nn').value.trim(),nr:$('#nr').value});await sync();usr()}catch(e){alert(e)}}
 async function ua(b){if(confirm('Unassign block '+b+'?')){try{await post({act:'unassign',b});await sync()}catch(e){alert(e)}}}
@@ -189,8 +196,8 @@ function admin2(){const q=($('#q')||{}).value||'',T=V.tab||'all',cnt=s=>S.blocks
  (S.blocks.filter(b=>(T=='all'||b.s==T)&&b.b.includes(q)).map(b=>`<div class="c ${b.s=='complete'?'d':b.s=='assigned'?'a':'p'}"><b>Block ${b.b}</b> (${b.n||0} HH) <span class=badge style=background:${SC[b.s]}>${b.s}</span><br>Assigned to: ${b.to?esc(nm(b.to))+' ('+b.to+')':'—'}<br>Start (assigned): ${esc(b.st)||'—'}<br>End (completed by member): ${esc(b.en)||'—'}<br>${b.s=='complete'?'Completed by':'Last completed by'}: ${b.by?esc(nm(b.by))+' ('+b.by+')':'—'}<br>${asg(b)}<button class=s onclick="V.hb='${b.b}';render()">View HH</button><button class=s onclick="xl('${b.b}')">Excel</button><button class=s onclick="zp('${b.b}')">Photos ZIP</button></div>`).join('')||'<div class=c>No blocks in this tab. Upload data first if the list is empty.</div>')}
 
 function hhd(){const r=(V.hrows||[]).find(x=>x.id==V.hd);if(!r){V.hd=0;return render()}
- M.innerHTML=`<button class=s onclick="V.hd=0;render()">← Back</button><h3>Block ${esc(r.b)} · HH ${esc(r.h)}</h3><div class=c><b>Status:</b> ${r.s||'—'}${r.imp?' (imported as already submitted)':''}<br><b>Submitted by:</b> ${esc(r.sb)||'—'}<br><b>Submitted at:</b> ${esc(r.sa)||'—'}<br><b>Head of family:</b> ${esc(r.hof)||'—'}<br><b>Remarks:</b> ${esc(r.rem)||'—'}<br><b>House photo:</b> ${esc(r.lat)} ${esc(r.lng)} ${esc(r.pt)}<br><b>Door photo:</b> ${esc(r.lat2)} ${esc(r.lng2)} ${esc(r.pt2)}</div>`+
- Object.keys(r.v).map(k=>{let b;if(isB(r.v[k])){const s=solv(r,k);b=`<div class=g><div><div class=lb>Before</div>${yn(r.v[k])}${s[0]?' ('+esc(s[0])+')':''}</div><div><div class=lb>After</div>${yn(r.a&&r.a[k])}${s[1]?' ('+esc(s[1])+')':''}</div></div>`}
+ M.innerHTML=`<button class=s onclick="V.hd=0;render()">← Back</button><h3>Block ${esc(r.b)} · HH ${esc(r.h)}</h3><div class=c><b>Status:</b> ${r.s||'—'}${r.imp?' (imported as already submitted)':''}<br><b>Submitted by:</b> ${esc(r.sb)||'—'}<br><b>Submitted at:</b> ${esc(r.sa)||'—'}<br><b>Head of family:</b> ${esc(r.hof)||'—'}<br><b>Contact:</b> ${esc(r.mn&&r.mn.Contact)||'—'}<br><b>Remarks:</b> ${esc(r.rem)||'—'}<br><b>House photo:</b> ${esc(r.lat)} ${esc(r.lng)} ${esc(r.pt)}<br><b>Door photo:</b> ${esc(r.lat2)} ${esc(r.lng2)} ${esc(r.pt2)}</div>`+
+ Object.keys(r.v).map(k=>{let b;if(bool(k,r.v[k])){const s=solv(r,k);b=`<div class=g><div><div class=lb>Before</div>${yn(r.v[k])}${s[0]?' ('+esc(s[0])+')':''}</div><div><div class=lb>After</div>${yn(r.a&&r.a[k])}${s[1]?' ('+esc(s[1])+')':''}</div></div>`}
   else b='<table><tr><th>Member</th><th>Before</th><th>After</th></tr>'+mem(k,r).map(m=>`<tr><td>${esc(m.n)||'—'}</td><td>${esc(lab(k,m.b))||'—'}</td><td>${esc(lab(k,m.a))||'—'}</td></tr>`).join('')+'</table>';
   return `<div class=c><div class=h>${esc(k)}</div>${dsc(k)?`<div class=ds>${esc(dsc(k))}</div>`:''}${b}</div>`}).join('')}
 async function hhv(){const bk=`<button class=s onclick="V.hb=0;render()">← Back</button>`;M.innerHTML=bk+'<div class=c>Loading...</div>';
@@ -218,14 +225,14 @@ async function up(){const f=$('#f').files[0],m=$('#um'),bt=$('#ub');if(!f){m.sty
 
 // ---------- REPORT WORKBOOK (admin: all / one block, member: own block) ----------
 // Sheet 1 "HH Report": one row per household. Sheet 2 "Changes": one line per member / code (what was before and what changed to after).
-function repBook(rows,mh,ah,ex){const K=ah.filter(k=>rows.some(r=>k in r.v)),xv=v=>v===true?'Yes':v===false?'No':v==null?'':v,mc=k=>isMem(k)&&rows.some(r=>k in r.v&&!isB(r.v[k]));
- const W=[[...mh,'Head of Family','Status','Submitted By','Submitted At','Remarks',...K.flatMap(k=>[k+' Before',k+' After',...(mc(k)?[k+' (Name/Before/After)']:[])]),'House Lat','House Lng','House Photo Time','Door Lat','Door Lng','Door Photo Time',...(ex?ex.h:[])]];
- rows.forEach(r=>W.push([...r.m,r.hof,r.s||'',r.sb||'',r.sa||'',r.rem,...K.flatMap(k=>{const x=mc(k);if(!(k in r.v))return['','',...(x?['']:[])];const v=r.v[k];
-  if(isB(v)){const s=solv(r,k),a=r.a?r.a[k]:null;return[xv(v)+(s[0]?' ('+s[0]+')':''),xv(a)+(s[1]?' ('+s[1]+')':''),...(x?['']:[])]}
-  return[v,r.a&&r.a[k]!=null?r.a[k]:'',...(x?[mem(k,r).map(m=>m.n+'/'+m.b+'/'+m.a).join('|')]:[])]}),r.lat,r.lng,r.pt,r.lat2,r.lng2,r.pt2,...(ex?ex.f(r):[])]));
+function repBook(rows,mh,ah,ex){const K=ah.filter(k=>rows.some(r=>k in r.v)),xv=v=>v===true?'Yes':v===false?'No':v==null?'':v,mc=k=>isMem(k)&&rows.some(r=>k in r.v&&!bool(k,r.v[k]));
+ const W=[[...mh,'Head of Family','Contact Number','Status','Submitted By','Submitted At','Remarks',...K.flatMap(k=>[k+' Before',k+' After',...(mc(k)?[k+' (Name/Before/After)']:[])]),'House Lat','House Lng','House Photo Time','Door Lat','Door Lng','Door Photo Time',...(ex?ex.h:[])]];
+ rows.forEach(r=>W.push([...r.m,r.hof,(r.mn&&r.mn.Contact)||'',r.s||'',r.sb||'',r.sa||'',r.rem,...K.flatMap(k=>{const x=mc(k);if(!(k in r.v))return['','',...(x?['']:[])];const v=r.v[k];
+  if(bool(k,v)){const s=solv(r,k),a=r.a?r.a[k]:null;return[xv(v)+(s[0]?' ('+s[0]+')':''),xv(a)+(s[1]?' ('+s[1]+')':''),...(x?['']:[])]}
+  return[isB(v)?'':v,r.a&&r.a[k]!=null?r.a[k]:'',...(x?[mem(k,r).map(m=>m.n+'/'+m.b+'/'+m.a).join('|')]:[])]}),r.lat,r.lng,r.pt,r.lat2,r.lng2,r.pt2,...(ex?ex.f(r):[])]));
  const C=[['Block','HH No','Status','Submitted By','Code','Description','Member','Before','After']];
  rows.forEach(r=>K.forEach(k=>{if(!(k in r.v))return;const v=r.v[k],base=[r.b,r.h,r.s||'',r.sb||'',k,dsc(k)];
-  if(isB(v)){const s=solv(r,k);C.push([...base,'',lab(k,v)+(s[0]?' ('+s[0]+')':''),lab(k,r.a&&r.a[k])+(s[1]?' ('+s[1]+')':'')]);return}
+  if(bool(k,v)){const s=solv(r,k);C.push([...base,'',lab(k,v)+(s[0]?' ('+s[0]+')':''),lab(k,r.a&&r.a[k])+(s[1]?' ('+s[1]+')':'')]);return}
   mem(k,r).forEach(m=>C.push([...base,m.n,lab(k,m.b),lab(k,m.a)]))}));
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(W),'HH Report');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(C),'Changes');return wb}
 async function mdl(b,btn){const bl=S.blocks.find(x=>x.b==b)||{};let rows=Object.values(S.rows).filter(x=>x.b==b),mh=S.mh,ah=S.ah;const t=btn&&btn.textContent;if(btn)btn.textContent='Preparing...';
