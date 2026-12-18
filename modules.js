@@ -1,6 +1,18 @@
-/* HH Anomalies Survey - MKB, Visits and Reports modules (online features) */
+/* HH Anomalies Survey - MKB, Visits and Reports modules (MKB / Visits work offline for members: entries are queued on the device and sent automatically) */
 const MK={rows:[],me:'',members:[],rem:[],fin:[],pend:{},dr:{},page:1,vpage:1,f:{m:'',r:'',s:'',q:''},list:null,loaded:0},NV='Survey not Done Need visit',PG=100,MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const MH=['Serial','Name','CNIC','Contact','Received Date','Address','Assigned To','Remarks','UC / Nearest City','Applicant New Address','Call Screenshot','Saved','Visit By','Visit Saved','GPS Photo','GPS Saved','Final Remarks','Final Saved','GPS Latitude','GPS Longitude','Photo Time','Block Code','HH No','Total Members of HH'];
+// ---- offline queue (members) ----
+let MKQ=[],MQL=0;const mqInit=(async()=>{try{MKQ=(await g('MQ'))||[]}catch(e){}if(S&&S.in)netUI()})();
+const mqSave=()=>st('MQ',MKQ),nowS=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return p(d.getDate())+'-'+MON[d.getMonth()]+'-'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())};
+function mqApply(r,o){const p=o.p;
+ if(o.act=='mkb_save'){r.remarks=p.d.remarks;r.uc=p.d.uc;r.maddr=p.d.maddr;if(p.d.img)r.callId='local';r.saved=o.t}
+ else if(o.act=='mkb_visit'){r.visitBy=MK.me;r.visitSaved=o.t}
+ else if(o.act=='mkb_finalv'){r.finalRem=p.val;r.finalSaved=o.t;r.gpsSaved=o.t;r.lat=p.lat;r.lng=p.lng;r.ptime=p.pt;r.gpsId='local';r.block=p.blk;r.hh=p.hh;r.members=p.mem}}
+const mqOverlay=()=>MKQ.forEach(o=>{if(o.u!==S.u)return;const r=MK.rows.find(x=>x.row==o.p.row);if(r)mqApply(r,o)});
+async function mqAdd(act,p,s){await mqInit;const o={act,p,s,u:S.u,t:nowS()};MKQ.push(o);await mqSave();const r=MK.rows.find(x=>x.row==p.row);if(r)mqApply(r,o);netUI();mqFlush()}
+async function mqFlush(quiet){await mqInit;if(MQL||!S||S.role!='member')return;const mine=MKQ.filter(o=>o.u===S.u);if(!mine.length)return;MQL=1;const er=[];let n=0;
+ try{for(const o of mine){try{await post({act:o.act,...o.p})}catch(e){if(typeof e!='string')return;er.push('Serial '+o.s+': '+e)}MKQ.splice(MKQ.indexOf(o),1);n++;await mqSave();netUI()}}finally{MQL=0}
+ if(n){MK.loaded=0;if(er.length)alert('Some MKB entries were rejected by the server:\n'+er.join('\n'));if(!quiet&&(V.main=='mkb'||V.main=='visit'))mkLoad()}}
 const nn=v=>v===''||v==null||isNaN(Number(v))?(v||''):Number(v);
 const pad4=n=>String(n).padStart(4,'0'),mm=t=>{const e=$('#mm');if(e)e.textContent=t},ADM=()=>S.role=='admin';
 function tc(b,l,s){if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent=s;setTimeout(()=>{b.dataset.s='0';b.textContent=l},4000);return false}b.dataset.s='0';return true}
@@ -15,7 +27,10 @@ async function squeeze(file,maxDim,kb){const bmp=await createImageBitmap(file);l
 const b64=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]);f.onerror=rej;f.readAsDataURL(b)});
 function snapDraft(){document.querySelectorAll('[id^="m_"]').forEach(e=>{const m=e.id.match(/^m_(\d+)_(\w+)$/);if(m)(MK.dr[m[1]]=MK.dr[m[1]]||{})[m[2]]=e.value})}
 const mv=(r,k)=>{const d=MK.dr[r.row];return d&&d[k]!==undefined?d[k]:(r[k]==null?'':r[k])};
-async function mkLoad(){snapDraft();mm('Loading...');try{const d=await post({act:'mkb_load'});Object.assign(MK,{rows:d.rows,me:d.me,members:d.members,rem:d.remarks,fin:d.finals,loaded:1});mm('');V.main=='visit'?visitFill():mkFill()}catch(e){mm('Error: '+(e.message||e))}}
+async function mkLoad(){await mqInit;snapDraft();mm('Loading...');let off=0;
+ try{await mqFlush(true);const d=await post({act:'mkb_load'}),c={rows:d.rows,me:d.me,members:d.members,rem:d.remarks,fin:d.finals};Object.assign(MK,c,{loaded:1});if(!d.admin)st('MKC',c)}
+ catch(e){if(typeof e=='string'){mm('Error: '+e);return}const c=!ADM()&&await g('MKC');if(!c){mm('No internet connection and no saved list on this device yet. Open this page once while online.');return}Object.assign(MK,c,{loaded:1});off=1}
+ mqOverlay();mm(off?'📴 Offline: showing the list saved on this device. Your entries are kept here and sync automatically.':'');V.main=='visit'?visitFill():mkFill()}
 const mineRows=()=>ADM()?MK.rows:MK.rows.filter(r=>r.assigned==MK.me);
 // ---------------- MKB ----------------
 function view_mkb(){snapDraft();const a=ADM();
@@ -49,6 +64,7 @@ async function mkSave(row,btn){const r=MK.rows.find(x=>x.row==row),v=k=>($('#m_'
   if(!d.remarks)return mm('❌ Please select remarks.');if(!d.uc)return mm('❌ Please enter UC / nearest city.');if(!d.maddr)return mm('❌ Please enter the address.');
   if(d.remarks!=NV&&!p&&!r.callId)return mm('❌ A call screenshot is required.');
   if(!tc(btn,'Save','Click again to confirm (the record will be locked)'))return mm('After saving, this record is locked. Click Save again to confirm.');d.img=p?p.b64:''}
+ if(!ADM()){await mqAdd('mkb_save',{row,d},r.serial);delete MK.dr[row];delete MK.pend[row];mkFill();return mm(navigator.onLine?'✔ Saved. Syncing...':'✔ Saved on this device. It will sync when the internet is available.')}
  mm('Saving...');try{await post({act:'mkb_save',row,d});delete MK.dr[row];delete MK.pend[row];await mkLoad();mm('✔ Saved.')}catch(e){mm('Error: '+(e.message||e))}}
 async function mkUnlock(row,w,btn){if(!tc(btn,'Unlock','Click again to confirm'))return;snapDraft();try{await post({act:'mkb_unlock',row,which:w});await mkLoad();mm('✔ Unlocked.')}catch(e){mm('Error: '+(e.message||e))}}
 const mkAoa=rows=>[MH,...rows.map(r=>[r.serial,r.name,r.cnic,r.contact,r.received,r.address,r.assigned,r.remarks,r.uc,r.maddr,r.callId?pad4(r.serial)+'_Call.jpg':'',r.saved,r.visitBy,r.visitSaved,r.gpsId?pad4(r.serial)+'_GPS.jpg':'',r.gpsSaved,r.finalRem,r.finalSaved,nn(r.lat),nn(r.lng),r.ptime,r.block,r.hh,nn(r.members)])];
@@ -86,7 +102,7 @@ function visitFill(){if(!$('#vt'))return;const a=ADM(),all=MK.rows.filter(r=>r.r
  $('#vt').innerHTML=hd+'<th>Visit By</th></tr>'+(oth.slice((MK.vpage-1)*PG,MK.vpage*PG).map(r=>`<tr style="border-bottom:1px solid #ddd">${info(r)}<td>${r.visitBy?'<b style=color:#c0392b>🔒 Assigned to '+esc(r.visitBy)+'</b>':`<select id=v_${r.row}_who><option value="">-- Select --</option><option>${esc(MK.me)}</option></select><button onclick="vVisit(${r.row},this)">Save</button>`}</td></tr>`).join('')||'<tr><td colspan=9 style=text-align:center>No open records.</td></tr>')}
 const vPg=d=>{MK.vpage+=d;visitFill()};
 async function vRun(act,o,msg){mm('Saving...');try{await post({act,...o});await mkLoad();mm('✔ '+msg)}catch(e){await mkLoad();mm('Error: '+(e.message||e))}}
-function vVisit(row,btn){const w=($('#v_'+row+'_who')||{}).value||'';if(!ADM()&&!w)return mm('❌ Please select your name.');if(!tc(btn,'Save','Click again to confirm'))return;vRun('mkb_visit',{row,who:w},'Visit By saved. Complete the final visit under "My visits".')}
+function vVisit(row,btn){const w=($('#v_'+row+'_who')||{}).value||'';if(!ADM()&&!w)return mm('❌ Please select your name.');if(!tc(btn,'Save','Click again to confirm'))return;if(!ADM()){mqAdd('mkb_visit',{row,who:w},(MK.rows.find(x=>x.row==row)||{}).serial).then(()=>{visitFill();mm('✔ Visit By saved. Complete the final visit under "My visits".')});return}vRun('mkb_visit',{row,who:w},'Visit By saved. Complete the final visit under "My visits".')}
 function vFinal(row,btn){const v=(($('#v_'+row+'_final')||{}).value||'').trim();if(!ADM()&&!v)return mm('❌ Please select the final remarks.');if(!tc(btn,'Save','Click again to confirm'))return;vRun('mkb_final',{row,val:v},'Final remarks saved.')}
 // ---------------- FINAL VISIT (member): Refused / Survey Done + live photo with GPS and time stamp ----------------
 const fvInfo=r=>`<small>📍 Lat ${esc(r.lat)} · Lng ${esc(r.lng)}<br>🕒 ${esc(r.ptime)}${r.finalRem=='Survey Done'?`<br>Block ${esc(r.block)} · HH ${esc(r.hh)} · Members ${esc(r.members)}`:''}</small>`;
@@ -100,7 +116,7 @@ function vFin(row,btn){snapDraft();const d=MK.dr[row]||{},v=String(d.fin||'').tr
  if(!v)return mm('❌ Please select the final remarks.');if(!p)return mm('❌ Please take the live photo first.');
  let blk='',hh='',mem='';if(v=='Survey Done'){blk=String(d.blk||'').trim();hh=String(d.hh||'').trim();mem=String(d.mem||'').trim();if(!blk||!hh)return mm('❌ Please enter the block code and the HH number.');if(!/^[1-9]\d{0,2}$/.test(mem))return mm('❌ Please enter the total number of members of the household.')}
  if(!tc(btn,'Save','Click again to confirm (the record will be locked)'))return;
- vRun('mkb_finalv',{row,val:v,img:p.b64,lat:p.lat,lng:p.lng,pt:p.pt,blk,hh,mem},'Final visit saved.').then(()=>{delete MK.pend[row];delete MK.dr[row]})}
+ mqAdd('mkb_finalv',{row,val:v,img:p.b64,lat:p.lat,lng:p.lng,pt:p.pt,blk,hh,mem},(MK.rows.find(x=>x.row==row)||{}).serial).then(()=>{delete MK.pend[row];delete MK.dr[row];visitFill();mm(navigator.onLine?'✔ Final visit saved. Syncing...':'✔ Final visit saved on this device. It will sync when the internet is available.')})}
 // ---------------- REPORTS (admin) ----------------
 const RP={rows:[],range:'today'},RH=['Date','Time','Block Code','HH No','Enumerator Name','CNIC','Remarks','House Photo Lat','House Photo Lng','House Photo Time','Door Photo Lat','Door Photo Lng','Door Photo Time'];
 function view_reports(){M.innerHTML=hdr()+`<h3>📈 Field Reports</h3><div class=c><div class=h>Submitted households</div>${[['today','Today'],['yesterday','Yesterday'],['all','All days']].map(([k,l])=>`<button id=rb_${k} class="${RP.range==k?'':'s'}" onclick="rpLoad('${k}')">${l}</button>`).join('')}<button class=s onclick="rpXls()">⬇ Excel (with lat/long)</button><button class=s onclick="rpZip()">⬇ Photos (ZIP)</button><div id=rm style=font-weight:600></div></div><div class=c style=overflow:auto><table id=rt></table></div>`;rpLoad(RP.range)}

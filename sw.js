@@ -1,4 +1,4 @@
-const C='hh16',F=['./','index.html','modules.js','config.js','manifest.json','icon.svg','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'];
+const C='hh17',F=['./','index.html','modules.js','config.js','manifest.json','icon.svg','xlsx.full.min.js','jszip.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(u=>c.add(u).catch(()=>0)))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 // network first (always the newest files when online); if the network is missing or slower than 4 seconds the cached copy is used, so the app opens fully offline
